@@ -1,0 +1,43 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String
+  role      String   @default("admin")
+  createdAt DateTime @default(now())
+}
+
+model Category {
+  id   String  @id @default(uuid())
+  name String  @unique
+  products Product[]
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  price       Int
+  currency    String
+  image       String
+  rating      Float
+  badge       String?
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id])
+}
+
+model Order {
+  id        String   @id @default(uuid())
+  total     Int
+  currency  String
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+}
