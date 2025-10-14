@@ -2,6 +2,8 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import path from "path";
+import bcrypt from "bcryptjs";
+import prisma from "./prisma";
 import { handleDemo } from "./routes/demo";
 import { listProducts, listCategories } from "./routes/products";
 import { adminSummary } from "./routes/admin";
@@ -19,6 +21,26 @@ import {
 import { createOrder, listOrdersPublic, updateOrderStatus } from "./routes/orders";
 import { adminReports } from "./routes/reports";
 import { uploadFile, listUploads, deleteUpload } from "./routes/upload";
+
+async function ensureDefaultAdmin() {
+  const username = process.env.DEFAULT_ADMIN_USER ?? "admin";
+  const password = process.env.DEFAULT_ADMIN_PASS ?? "admin123";
+  const user = await prisma.user.findUnique({ where: { username } });
+  if (user) {
+    const matches = await bcrypt.compare(password, user.password);
+    if (!matches) {
+      const hash = await bcrypt.hash(password, 10);
+      await prisma.user.update({ where: { username }, data: { password: hash, role: "admin" } });
+    }
+    return;
+  }
+  const hash = await bcrypt.hash(password, 10);
+  await prisma.user.create({ data: { username, password: hash, role: "admin" } });
+}
+
+ensureDefaultAdmin().catch((err) => {
+  console.error("Failed to ensure default admin user", err);
+});
 
 export function createServer() {
   const app = express();
