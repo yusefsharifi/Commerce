@@ -10,6 +10,7 @@ import { zarinpalStart, zarinpalVerify, zibalStart, zibalVerify } from "./routes
 
 export function createServer() {
   const app = express();
+  console.log("app.route type", typeof (app as any).route);
 
   // Middleware
   app.use(cors());
