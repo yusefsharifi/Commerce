@@ -13,7 +13,7 @@ export function createServer() {
   console.log("app.route type", typeof (app as any).route);
   const originalGet = app.get;
   app.get = function (...args) {
-    console.log("app.get this === app", this === app, typeof (this as any).route);
+    console.log("app.get path", args[0], "this === app", this === app, typeof (this as any).route);
     return originalGet.apply(this, args as Parameters<typeof originalGet>);
   };
 
