@@ -10,13 +10,6 @@ import { zarinpalStart, zarinpalVerify, zibalStart, zibalVerify } from "./routes
 
 export function createServer() {
   const app = express();
-  console.log("app.route type", typeof (app as any).route);
-  const originalGet = app.get;
-  app.get = function (...args) {
-    console.log("app.get path", args[0], "this === app", this === app, typeof (this as any).route, (this as any).route);
-    return originalGet.apply(this, args as Parameters<typeof originalGet>);
-  };
-
   // Middleware
   app.use(cors());
   app.use(express.json());
