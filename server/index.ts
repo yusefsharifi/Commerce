@@ -1,6 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import path from "path";
 import { handleDemo } from "./routes/demo";
 import { listProducts, listCategories } from "./routes/products";
 import { adminSummary } from "./routes/admin";
@@ -38,8 +39,7 @@ export function createServer() {
   app.post("/api/pay/zibal/verify", zibalVerify);
 
   // serve uploads static
-  import path from 'path';
-  app.use('/uploads', express.static(path.join(process.cwd(),'public','uploads')));
+  app.use("/uploads", express.static(path.join(process.cwd(), "public", "uploads")));
 
   // Admin API (protected)
   import("./middleware/auth").then(({ requireAuth, requireAdmin }) => {
