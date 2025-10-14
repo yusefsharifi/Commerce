@@ -7,6 +7,18 @@ import { listProducts, listCategories } from "./routes/products";
 import { adminSummary } from "./routes/admin";
 import { login } from "./routes/auth";
 import { zarinpalStart, zarinpalVerify, zibalStart, zibalVerify } from "./routes/payment";
+import { requireAuth, requireAdmin } from "./middleware/auth";
+import {
+  adminListProducts,
+  adminCreateProduct,
+  adminUpdateProduct,
+  adminDeleteProduct,
+  adminListOrders,
+  adminListUsers,
+} from "./routes/adminApi";
+import { createOrder, listOrdersPublic, updateOrderStatus } from "./routes/orders";
+import { adminReports } from "./routes/reports";
+import { uploadFile, listUploads, deleteUpload } from "./routes/upload";
 
 export function createServer() {
   const app = express();
@@ -41,31 +53,28 @@ export function createServer() {
   app.use("/uploads", express.static(path.join(process.cwd(), "public", "uploads")));
 
   // Admin API (protected)
-  import("./middleware/auth").then(({ requireAuth, requireAdmin }) => {
-    // dynamic import to avoid top-level order issues in ESM
-    app.get('/api/admin/products', requireAuth, requireAdmin, (req, res, next) => { require('./routes/adminApi').then(m=>m.adminListProducts(req,res).catch(next)).catch(next); });
-    app.post('/api/admin/products', requireAuth, requireAdmin, (req, res, next) => { require('./routes/adminApi').then(m=>m.adminCreateProduct(req,res).catch(next)).catch(next); });
-    app.put('/api/admin/products/:id', requireAuth, requireAdmin, (req, res, next) => { require('./routes/adminApi').then(m=>m.adminUpdateProduct(req,res).catch(next)).catch(next); });
-    app.delete('/api/admin/products/:id', requireAuth, requireAdmin, (req, res, next) => { require('./routes/adminApi').then(m=>m.adminDeleteProduct(req,res).catch(next)).catch(next); });
+  app.get("/api/admin/products", requireAuth, requireAdmin, adminListProducts);
+  app.post("/api/admin/products", requireAuth, requireAdmin, adminCreateProduct);
+  app.put("/api/admin/products/:id", requireAuth, requireAdmin, adminUpdateProduct);
+  app.delete("/api/admin/products/:id", requireAuth, requireAdmin, adminDeleteProduct);
 
-    app.get('/api/admin/orders', requireAuth, requireAdmin, (req, res, next) => { require('./routes/adminApi').then(m=>m.adminListOrders(req,res).catch(next)).catch(next); });
-    app.get('/api/admin/users', requireAuth, requireAdmin, (req, res, next) => { require('./routes/adminApi').then(m=>m.adminListUsers(req,res).catch(next)).catch(next); });
+  app.get("/api/admin/orders", requireAuth, requireAdmin, adminListOrders);
+  app.get("/api/admin/users", requireAuth, requireAdmin, adminListUsers);
 
-    // admin update order
-    app.put('/api/admin/orders/:id', requireAuth, requireAdmin, (req, res, next) => { require('./routes/orders').then(m=>m.updateOrderStatus(req,res).catch(next)).catch(next); });
+  // admin update order
+  app.put("/api/admin/orders/:id", requireAuth, requireAdmin, updateOrderStatus);
 
-    // admin reports
-    app.get('/api/admin/reports', requireAuth, requireAdmin, (req, res, next) => { require('./routes/reports').then(m=>m.adminReports(req,res).catch(next)).catch(next); });
+  // admin reports
+  app.get("/api/admin/reports", requireAuth, requireAdmin, adminReports);
 
-    // admin upload
-    app.post('/api/admin/upload', requireAuth, requireAdmin, (req, res, next) => { require('./routes/upload').then(m=>m.uploadFile(req,res).catch(next)).catch(next); });
-    app.get('/api/admin/uploads', requireAuth, requireAdmin, (req, res, next) => { require('./routes/upload').then(m=>m.listUploads(req,res).catch(next)).catch(next); });
-    app.delete('/api/admin/uploads/:filename', requireAuth, requireAdmin, (req, res, next) => { require('./routes/upload').then(m=>m.deleteUpload(req,res).catch(next)).catch(next); });
-  });
+  // admin upload
+  app.post("/api/admin/upload", requireAuth, requireAdmin, uploadFile);
+  app.get("/api/admin/uploads", requireAuth, requireAdmin, listUploads);
+  app.delete("/api/admin/uploads/:filename", requireAuth, requireAdmin, deleteUpload);
 
   // Public orders
-  app.post('/api/orders', (req, res, next) => { require('./routes/orders').then(m=>m.createOrder(req,res).catch(next)).catch(next); });
-  app.get('/api/orders', (req, res, next) => { require('./routes/orders').then(m=>m.listOrdersPublic(req,res).catch(next)).catch(next); });
+  app.post("/api/orders", createOrder);
+  app.get("/api/orders", listOrdersPublic);
 
   return app;
 }
