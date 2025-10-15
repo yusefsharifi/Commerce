@@ -29,10 +29,6 @@ const ProductFiltersPanelComponent = ({ state, meta, categories, onChange, onRes
   const priceRange = state.priceRange ?? (meta ? [meta.priceRange.min, meta.priceRange.max] : [0, 0]);
   const minRating = state.minRating ?? meta?.ratingRange.min ?? 0;
 
-  const updateState = (updater: (prev: ProductFilterState) => ProductFilterState) => {
-    onChange(updater(state));
-  };
-
   const applyPartial = (partial: Partial<ProductFilterState>) => {
     onChange({ ...state, ...partial });
   };
@@ -76,7 +72,7 @@ const ProductFiltersPanelComponent = ({ state, meta, categories, onChange, onRes
   if (state.minRating !== null && state.minRating !== (meta?.ratingRange.min ?? 0)) {
     activeFilters.push({
       key: "rating",
-      label: `حدا��ل امتیاز: ${state.minRating}`,
+      label: `حداقل امتیاز: ${state.minRating}`,
       clear: () => applyPartial({ minRating: meta?.ratingRange.min ?? 0 }),
     });
   }
