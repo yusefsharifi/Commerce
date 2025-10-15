@@ -1,5 +1,12 @@
-import { RequestHandler } from "express";
-import { Category, Product, ProductsResponse, CategoriesResponse } from "@shared/api";
+import type { RequestHandler } from "express";
+import {
+  Category,
+  Product,
+  ProductsResponse,
+  CategoriesResponse,
+  ProductSearchParams,
+  ProductSearchMeta,
+} from "@shared/api";
 
 const sampleProducts: Product[] = [
   {
@@ -75,8 +82,139 @@ const sampleCategories: Category[] = [
   { id: "c-6", name: "ورزش و سفر" },
 ];
 
-export const listProducts: RequestHandler = (_req, res) => {
-  const response: ProductsResponse = { products: sampleProducts };
+const priceValues = sampleProducts.map((product) => product.price);
+const ratingValues = sampleProducts.map((product) => product.rating);
+
+const defaultPriceRange = priceValues.length
+  ? { min: Math.min(...priceValues), max: Math.max(...priceValues) }
+  : { min: 0, max: 0 };
+
+const defaultRatingRange = ratingValues.length
+  ? { min: Math.min(...ratingValues), max: Math.max(...ratingValues) }
+  : { min: 0, max: 5 };
+
+const baseMeta: ProductSearchMeta = {
+  categories: sampleCategories.map((category) => category.name),
+  priceRange: defaultPriceRange,
+  ratingRange: defaultRatingRange,
+};
+
+const normalizeCategories = (value: unknown): string[] | undefined => {
+  if (!value) return undefined;
+  if (Array.isArray(value)) {
+    const flattened = value.flatMap((item) => (typeof item === "string" ? item.split(",") : []));
+    const unique = Array.from(new Set(flattened.map((category) => category.trim()).filter(Boolean)));
+    return unique.length ? unique : undefined;
+  }
+  if (typeof value === "string") {
+    const items = value
+      .split(",")
+      .map((category) => category.trim())
+      .filter(Boolean);
+    return items.length ? Array.from(new Set(items)) : undefined;
+  }
+  return undefined;
+};
+
+const parseNumber = (value: unknown): number | undefined => {
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  return undefined;
+};
+
+const parseProductSearchParams = (query: Record<string, unknown>): ProductSearchParams => {
+  const params: ProductSearchParams = {};
+  const categories = normalizeCategories(query.category ?? query.categories);
+  if (categories) params.categories = categories;
+
+  const minPrice = parseNumber(query.minPrice);
+  if (typeof minPrice === "number") params.minPrice = minPrice;
+  const maxPrice = parseNumber(query.maxPrice);
+  if (typeof maxPrice === "number") params.maxPrice = maxPrice;
+
+  const minRating = parseNumber(query.minRating);
+  if (typeof minRating === "number") params.minRating = minRating;
+
+  if (typeof query.q === "string" && query.q.trim() !== "") params.q = query.q.trim();
+
+  const sort = typeof query.sort === "string" ? query.sort : undefined;
+  if (sort && ["price-asc", "price-desc", "rating-desc", "rating-asc", "title-asc", "title-desc"].includes(sort)) {
+    params.sort = sort as ProductSearchParams["sort"];
+  }
+
+  return params;
+};
+
+const applyProductFilters = (products: Product[], params: ProductSearchParams): Product[] => {
+  let result = products;
+
+  if (params.q) {
+    const term = params.q.toLowerCase();
+    result = result.filter((product) =>
+      [product.title, product.description, product.category]
+        .join(" ")
+        .toLowerCase()
+        .includes(term)
+    );
+  }
+
+  if (params.categories && params.categories.length > 0) {
+    const set = new Set(params.categories);
+    result = result.filter((product) => set.has(product.category));
+  }
+
+  if (typeof params.minPrice === "number") {
+    result = result.filter((product) => product.price >= params.minPrice!);
+  }
+
+  if (typeof params.maxPrice === "number") {
+    result = result.filter((product) => product.price <= params.maxPrice!);
+  }
+
+  if (typeof params.minRating === "number") {
+    result = result.filter((product) => product.rating >= params.minRating!);
+  }
+
+  const sortOrder = params.sort ?? "rating-desc";
+  const sorted = [...result];
+  switch (sortOrder) {
+    case "price-asc":
+      sorted.sort((a, b) => a.price - b.price);
+      break;
+    case "price-desc":
+      sorted.sort((a, b) => b.price - a.price);
+      break;
+    case "rating-asc":
+      sorted.sort((a, b) => a.rating - b.rating);
+      break;
+    case "title-desc":
+      sorted.sort((a, b) => b.title.localeCompare(a.title, "fa"));
+      break;
+    case "title-asc":
+      sorted.sort((a, b) => a.title.localeCompare(b.title, "fa"));
+      break;
+    case "rating-desc":
+    default:
+      sorted.sort((a, b) => b.rating - a.rating);
+      break;
+  }
+
+  return sorted;
+};
+
+export const listProducts: RequestHandler = (req, res) => {
+  const params = parseProductSearchParams(req.query as Record<string, unknown>);
+  const filtered = applyProductFilters(sampleProducts, params);
+
+  const response: ProductsResponse = {
+    products: filtered,
+    total: filtered.length,
+    meta: baseMeta,
+  };
+
   res.status(200).json(response);
 };
 
