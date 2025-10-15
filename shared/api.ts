@@ -29,8 +29,25 @@ export interface Category {
   name: string;
 }
 
+export interface ProductSearchMeta {
+  categories: string[];
+  priceRange: { min: number; max: number };
+  ratingRange: { min: number; max: number };
+}
+
+export interface ProductSearchParams {
+  q?: string;
+  categories?: string[];
+  minPrice?: number;
+  maxPrice?: number;
+  minRating?: number;
+  sort?: "price-asc" | "price-desc" | "rating-desc" | "rating-asc" | "title-asc" | "title-desc";
+}
+
 export interface ProductsResponse {
   products: Product[];
+  total: number;
+  meta: ProductSearchMeta;
 }
 
 export interface CategoriesResponse {
