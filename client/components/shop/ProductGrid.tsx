@@ -68,14 +68,12 @@ export default function ProductGrid() {
   useEffect(() => {
     if (!meta) return;
     setFilters((prev) => {
-      const next = { ...prev };
-      if (!prev.priceRange) {
-        next.priceRange = [meta.priceRange.min, meta.priceRange.max];
-      }
-      if (prev.minRating === null) {
-        next.minRating = meta.ratingRange.min;
-      }
-      return next;
+      if (prev.priceRange && prev.minRating !== null) return prev;
+      return {
+        ...prev,
+        priceRange: prev.priceRange ?? [meta.priceRange.min, meta.priceRange.max],
+        minRating: prev.minRating ?? meta.ratingRange.min,
+      };
     });
   }, [meta]);
 
